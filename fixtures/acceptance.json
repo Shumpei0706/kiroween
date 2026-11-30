@@ -1,0 +1,225 @@
+{
+  "rounds": [
+    {
+      "id": "first",
+      "input": {
+        "place": "side",
+        "shape": "star",
+        "count": 2
+      },
+      "paintings": [
+        {
+          "place": "left",
+          "shape": "star",
+          "count": 2
+        },
+        {
+          "place": "right",
+          "shape": "star",
+          "count": 2
+        }
+      ],
+      "differences": [
+        "place"
+      ]
+    },
+    {
+      "id": "first-revised",
+      "input": {
+        "place": "right",
+        "shape": "star",
+        "count": 2
+      },
+      "paintings": [
+        {
+          "place": "right",
+          "shape": "star",
+          "count": 2
+        },
+        {
+          "place": "right",
+          "shape": "star",
+          "count": 2
+        }
+      ],
+      "differences": []
+    },
+    {
+      "id": "quantity",
+      "input": {
+        "place": "above",
+        "shape": "heart",
+        "count": 0
+      },
+      "paintings": [
+        {
+          "place": "above",
+          "shape": "heart",
+          "count": 1
+        },
+        {
+          "place": "above",
+          "shape": "heart",
+          "count": 3
+        }
+      ],
+      "differences": [
+        "count"
+      ]
+    },
+    {
+      "id": "both",
+      "input": {
+        "place": "side",
+        "shape": "flower",
+        "count": 0
+      },
+      "paintings": [
+        {
+          "place": "left",
+          "shape": "flower",
+          "count": 1
+        },
+        {
+          "place": "right",
+          "shape": "flower",
+          "count": 3
+        }
+      ],
+      "differences": [
+        "place",
+        "count"
+      ]
+    },
+    {
+      "id": "partial",
+      "input": {
+        "place": "left",
+        "shape": "flower",
+        "count": 0
+      },
+      "paintings": [
+        {
+          "place": "left",
+          "shape": "flower",
+          "count": 1
+        },
+        {
+          "place": "left",
+          "shape": "flower",
+          "count": 3
+        }
+      ],
+      "differences": [
+        "count"
+      ]
+    },
+    {
+      "id": "complete",
+      "input": {
+        "place": "left",
+        "shape": "flower",
+        "count": 3
+      },
+      "paintings": [
+        {
+          "place": "left",
+          "shape": "flower",
+          "count": 3
+        },
+        {
+          "place": "left",
+          "shape": "flower",
+          "count": 3
+        }
+      ],
+      "differences": []
+    }
+  ],
+  "parser": [
+    {
+      "locale": "en",
+      "text": "Draw two stars beside the ghost.",
+      "expect": {
+        "place": "side",
+        "shape": "star",
+        "count": 2
+      }
+    },
+    {
+      "locale": "en",
+      "text": "Draw hearts above the ghost.",
+      "expect": {
+        "place": "above",
+        "shape": "heart",
+        "count": 0
+      }
+    },
+    {
+      "locale": "en",
+      "text": "Draw one flower below the ghost.",
+      "expect": {
+        "place": "below",
+        "shape": "flower",
+        "count": 1
+      }
+    },
+    {
+      "locale": "ja",
+      "text": "おばけの よこに ほしを ふたつ かいて。",
+      "expect": {
+        "place": "side",
+        "shape": "star",
+        "count": 2
+      }
+    },
+    {
+      "locale": "ja",
+      "text": "おばけの右側に花を３個描いて",
+      "expect": {
+        "place": "right",
+        "shape": "flower",
+        "count": 3
+      }
+    },
+    {
+      "locale": "ja",
+      "text": "おばけのうえにハートをかいて",
+      "expect": {
+        "place": "above",
+        "shape": "heart",
+        "count": 0
+      }
+    },
+    {
+      "locale": "en",
+      "text": "Draw four stars beside the ghost.",
+      "expect": null
+    },
+    {
+      "locale": "ja",
+      "text": "おばけの右側側に花を３個描いて",
+      "expect": null
+    },
+    {
+      "locale": "en",
+      "text": "Draw three stars below the ghost. Draw one flower above the ghost.",
+      "expect": null
+    },
+    {
+      "locale": "ja",
+      "text": "おばけの右に車を描いて",
+      "expect": null
+    },
+    {
+      "locale": "en",
+      "text": "",
+      "expect": null
+    },
+    {
+      "locale": "ja",
+      "text": "あああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ",
+      "expect": null
+    }
+  ]
+}
