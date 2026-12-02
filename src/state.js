@@ -15,6 +15,9 @@ export function initialState(challengeIndex = 0, locale = 'en') {
   return {
     locale,
     challengeIndex,
+    phase: 'rounds', // 'rounds' | 'invite' | 'compose' | 'friend'
+    start: { ...base }, // the puzzle as first shown; decides which words count as "met"
+    printed: [], // painters whose stamps changed on the last paint (one render only)
     lastPainted: { ...base },
     draft: { ...base },
     mode: 'cards', // 'cards' | 'text'
@@ -30,9 +33,29 @@ export function initialState(challengeIndex = 0, locale = 'en') {
 
 export const currentDiffs = (s) => differences(interpret(s.lastPainted));
 export const isPending = (s) => !sameInstruction(s.draft, s.lastPainted);
-export const initialAxes = (s) => differences(interpret(CHALLENGES[s.challengeIndex]));
+export const initialAxes = (s) => differences(interpret(s.start));
+export const playing = (s) => s.phase === 'rounds' || s.phase === 'friend';
 
 const FIELDS = { place: PLACES, shape: SHAPES, count: COUNTS };
+const COMPOSE_START = Object.freeze({ place: 'side', shape: 'star', count: 0 });
+
+function startCompose(state) {
+  return notice(
+    {
+      ...state,
+      phase: 'compose',
+      draft: { ...COMPOSE_START },
+      selectedHint: null,
+      mode: 'cards',
+      text: '',
+      error: false,
+      flash: [],
+      printed: [],
+      focus: 'cards',
+    },
+    'compose',
+  );
+}
 
 function notice(s, type) {
   const n = s.noticeN + 1;
@@ -43,6 +66,9 @@ function paintWith(state, next, textMode) {
   const before = currentDiffs(state);
   const after = differences(interpret(next));
   const flash = before.filter((a) => !after.includes(a));
+  const was = interpret(state.lastPainted);
+  const now = interpret(next);
+  const printed = ['ao', 'beni'].filter((_, i) => !sameInstruction(was[i], now[i]));
   let hint = state.selectedHint;
   let focus;
   if (hint && hint !== 'all') {
@@ -62,6 +88,7 @@ function paintWith(state, next, textMode) {
       selectedHint: textMode ? null : hint,
       error: false,
       flash,
+      printed,
       focus,
       text: textMode ? sentence(next, state.locale) : '',
     },
@@ -76,16 +103,18 @@ export function reduce(state, action) {
       return {
         ...state,
         locale: action.locale,
-        draft: { ...state.lastPainted },
+        draft: state.phase === 'compose' ? state.draft : { ...state.lastPainted },
         mode: 'cards',
         text: '',
         error: false,
         flash: [],
+        printed: [],
         notice: null,
         focus: null,
       };
     }
     case 'openHint': {
+      if (!playing(state)) return state;
       const diffs = currentDiffs(state);
       const base = { ...state, mode: 'cards', text: '', error: false };
       if (diffs.length === 0) return { ...base, selectedHint: 'all', focus: 'cards' };
@@ -93,10 +122,11 @@ export function reduce(state, action) {
       return { ...base, selectedHint: 'choose', focus: 'choose' };
     }
     case 'chooseHint': {
-      if (!currentDiffs(state).includes(action.axis)) return state;
-      return { ...state, selectedHint: action.axis, focus: 'cards' };
+      if (!playing(state) || !currentDiffs(state).includes(action.axis)) return state;
+      return { ...state, mode: 'cards', text: '', error: false, selectedHint: action.axis, focus: 'cards' };
     }
     case 'showAll':
+      if (!playing(state)) return state;
       return { ...state, mode: 'cards', text: '', error: false, selectedHint: 'all', focus: 'cards' };
     case 'closeHint':
       return {
@@ -110,10 +140,11 @@ export function reduce(state, action) {
       return { ...state, draft: { ...state.draft, [action.field]: action.value } };
     }
     case 'paint': {
-      if (state.mode !== 'cards' || !isPending(state)) return state;
+      if (!playing(state) || state.mode !== 'cards' || !isPending(state)) return state;
       return paintWith(state, state.draft, false);
     }
     case 'openText':
+      if (!playing(state)) return state;
       return {
         ...state,
         mode: 'text',
@@ -127,7 +158,7 @@ export function reduce(state, action) {
     case 'setText':
       return typeof action.text === 'string' ? { ...state, text: action.text } : state;
     case 'submitText': {
-      if (state.mode !== 'text') return state;
+      if (state.mode !== 'text' || !playing(state)) return state;
       const parsed = parse(state.text, state.locale);
       if (!parsed || !isInstruction(parsed)) {
         return notice({ ...state, error: true, focus: 'text' }, 'error');
@@ -141,9 +172,56 @@ export function reduce(state, action) {
       return paintWith(state, parsed, true);
     }
     case 'next': {
-      const idx = (state.challengeIndex + 1) % CHALLENGES.length;
-      const fresh = initialState(idx, state.locale);
+      if (state.phase === 'friend') return startCompose(state);
+      if (state.phase !== 'rounds') return state;
+      if (state.challengeIndex === CHALLENGES.length - 1) {
+        // No silent wrap-around: invite the player to make a puzzle (or replay).
+        return notice(
+          {
+            ...state,
+            phase: 'invite',
+            draft: { ...state.lastPainted },
+            selectedHint: null,
+            mode: 'cards',
+            text: '',
+            error: false,
+            flash: [],
+            printed: [],
+            focus: 'compose',
+          },
+          'invite',
+        );
+      }
+      const fresh = initialState(state.challengeIndex + 1, state.locale);
       return notice({ ...fresh, noticeN: state.noticeN, focus: 'see' }, 'next');
+    }
+    case 'replay': {
+      const fresh = initialState(0, state.locale);
+      return notice({ ...fresh, noticeN: state.noticeN, focus: 'see' }, 'next');
+    }
+    case 'startCompose':
+      return state.phase === 'invite' ? startCompose(state) : state;
+    case 'cancelCompose':
+      if (state.phase !== 'compose') return state;
+      return { ...state, phase: 'invite', draft: { ...state.lastPainted }, focus: 'compose' };
+    case 'applyCompose': {
+      if (state.phase !== 'compose' || differences(interpret(state.draft)).length === 0) return state;
+      return notice(
+        {
+          ...state,
+          phase: 'friend',
+          start: { ...state.draft },
+          lastPainted: { ...state.draft },
+          selectedHint: null,
+          mode: 'cards',
+          text: '',
+          error: false,
+          flash: [],
+          printed: [],
+          focus: 'see',
+        },
+        'handoff',
+      );
     }
     default:
       return state;

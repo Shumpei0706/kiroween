@@ -10,7 +10,7 @@ const paintings = (s) => interpret(s.lastPainted);
 test('R1: fresh launch is English, round 1, two paintings that differ in place', () => {
   const s = initialState();
   assert.equal(s.locale, 'en');
-  assert.equal(sentence(s.lastPainted, 'en'), 'Draw two stars beside the ghost.');
+  assert.equal(sentence(s.lastPainted, 'en'), 'Use the star stamp beside the ghost twice.');
   assert.deepEqual(currentDiffs(s), ['place']);
   assert.equal(s.selectedHint, null);
 });
@@ -89,14 +89,20 @@ test('round 3: partial resolution in either order shows the remaining difference
   assert.equal(t.lastPainted.count, 2);
 });
 
-test('rounds cycle 1 -> 2 -> 3 -> 1 and reset hint, error, text and draft', () => {
+test('rounds go 1 -> 2 -> 3, then invite and replay to 1; each step resets hint, error, text and draft', () => {
   let s = run(initialState(), { type: 'openHint' }, { type: 'setDraft', field: 'place', value: 'left' });
   s = reduce(s, { type: 'next' });
   assert.equal(s.challengeIndex, 1);
   assert.equal(s.selectedHint, null);
   assert.ok(!isPending(s));
   assert.deepEqual(s.lastPainted, { ...CHALLENGES[1] });
-  s = reduce(reduce(s, { type: 'next' }), { type: 'next' });
+  s = reduce(s, { type: 'next' });
+  assert.equal(s.challengeIndex, 2);
+  s = reduce(s, { type: 'next' });
+  assert.equal(s.phase, 'invite', 'no silent wrap-around after round 3');
+  assert.equal(s.challengeIndex, 2);
+  s = reduce(s, { type: 'replay' });
+  assert.equal(s.phase, 'rounds');
   assert.equal(s.challengeIndex, 0);
   // text discarded on next
   let t = run(initialState(), { type: 'openText' }, { type: 'setText', text: 'secret words' }, { type: 'next' });
@@ -127,7 +133,7 @@ test('STATE: returning to cards discards free text', () => {
 });
 
 test('typed mode starts from the current card sentence, in the current language', () => {
-  assert.equal(reduce(initialState(), { type: 'openText' }).text, 'Draw two stars beside the ghost.');
+  assert.equal(reduce(initialState(), { type: 'openText' }).text, 'Use the star stamp beside the ghost twice.');
   assert.equal(
     reduce(initialState(0, 'ja'), { type: 'openText' }).text,
     'おばけの よこに ほしを ふたつ かいて。',
@@ -147,7 +153,7 @@ test('RECOVERY: valid -> unsupported -> corrected; last paintings never vanish; 
   s = run(s, { type: 'setText', text: 'Draw one heart above the ghost' }, { type: 'submitText' });
   assert.equal(s.error, false);
   assert.deepEqual(s.lastPainted, { place: 'above', shape: 'heart', count: 1 });
-  assert.equal(s.text, 'Draw one heart above the ghost.');
+  assert.equal(s.text, 'Use the heart stamp above the ghost once.');
 });
 
 test('RECOVERY: escaping the error via cards works', () => {
@@ -169,6 +175,74 @@ test('typed submit in cards mode is ignored; same sentence reports unchanged', (
   assert.equal(reduce(s0, { type: 'submitText' }), s0);
   const s = run(s0, { type: 'openText' }, { type: 'submitText' });
   assert.equal(s.notice.type, 'unchanged');
+});
+
+test('PRINT: only the painter whose picture changed is marked; the mark is one-shot data', () => {
+  // round 3 (side flower any): choosing left changes Beni only; Ao is already left, count unchanged
+  let s = run(initialState(2), { type: 'openHint' }, { type: 'chooseHint', axis: 'place' },
+    { type: 'setDraft', field: 'place', value: 'left' }, { type: 'paint' });
+  assert.deepEqual(s.printed, ['beni']);
+  // round 1 side -> right changes Ao only (Beni already right)
+  s = run(initialState(), { type: 'openHint' }, { type: 'setDraft', field: 'place', value: 'right' }, { type: 'paint' });
+  assert.deepEqual(s.printed, ['ao']);
+  // a change that moves both
+  s = run(initialState(), { type: 'showAll' }, { type: 'setDraft', field: 'shape', value: 'heart' }, { type: 'paint' });
+  assert.deepEqual(s.printed, ['ao', 'beni']);
+  // language switch and next never print
+  assert.deepEqual(reduce(s, { type: 'locale', locale: 'ja' }).printed, []);
+  assert.deepEqual(reduce(s, { type: 'next' }).printed, []);
+});
+
+test('WORD: clicking a differing word opens that axis (also from round 3 and from typed mode)', () => {
+  const r3 = initialState(2);
+  assert.equal(reduce(r3, { type: 'chooseHint', axis: 'place' }).selectedHint, 'place');
+  assert.equal(reduce(r3, { type: 'chooseHint', axis: 'count' }).selectedHint, 'count');
+  const typed = run(initialState(), { type: 'openText' }, { type: 'setText', text: 'private' }, { type: 'chooseHint', axis: 'place' });
+  assert.equal(typed.mode, 'cards');
+  assert.equal(typed.text, '');
+  assert.equal(typed.selectedHint, 'place');
+});
+
+test('HANDOFF: invite -> compose -> preview/apply -> friend explores the composed puzzle', () => {
+  let s = run(initialState(2), { type: 'next' });
+  assert.equal(s.phase, 'invite');
+  assert.equal(s.notice.type, 'invite');
+  assert.equal(reduce(s, { type: 'openHint' }), s, 'play actions are inert on the invite panel');
+  s = reduce(s, { type: 'startCompose' });
+  assert.equal(s.phase, 'compose');
+  const lastBefore = { ...s.lastPainted };
+  // preview only: composing never changes the painted pair
+  s = run(s, { type: 'setDraft', field: 'shape', value: 'heart' }, { type: 'setDraft', field: 'place', value: 'above' }, { type: 'setDraft', field: 'count', value: 2 });
+  assert.deepEqual(s.lastPainted, lastBefore);
+  assert.equal(reduce(s, { type: 'applyCompose' }), s, 'a puzzle with no difference cannot be handed over');
+  s = run(s, { type: 'setDraft', field: 'count', value: 0 }, { type: 'applyCompose' });
+  assert.equal(s.phase, 'friend');
+  assert.deepEqual(s.lastPainted, { place: 'above', shape: 'heart', count: 0 });
+  assert.deepEqual(currentDiffs(s), ['count']);
+  assert.equal(s.notice.type, 'handoff');
+  // friend refines: any count resolves; matched is real, not claimed
+  assert.deepEqual(currentDiffs(run(s, { type: 'openHint' })), ['count']);
+  s = run(s, { type: 'openHint' }, { type: 'setDraft', field: 'count', value: 3 }, { type: 'paint' });
+  assert.deepEqual(currentDiffs(s), []);
+  assert.deepEqual(s.printed, ['ao']);
+  // friend can compose another puzzle or replay round 1
+  assert.equal(reduce(s, { type: 'next' }).phase, 'compose');
+  const again = reduce(s, { type: 'replay' });
+  assert.equal(again.phase, 'rounds');
+  assert.equal(again.challengeIndex, 0);
+  assert.deepEqual(again.lastPainted, { ...CHALLENGES[0] });
+});
+
+test('HANDOFF: back from compose, locale keeps the draft, invite is not a win state', () => {
+  let s = run(initialState(2), { type: 'next' }, { type: 'startCompose' }, { type: 'setDraft', field: 'shape', value: 'flower' });
+  const ja = reduce(s, { type: 'locale', locale: 'ja' });
+  assert.equal(ja.phase, 'compose');
+  assert.equal(ja.draft.shape, 'flower');
+  assert.equal(reduce(s, { type: 'cancelCompose' }).phase, 'invite');
+  // an unsolved round 3 reaches the invitation without any matched notice
+  const unsolved = run(initialState(2), { type: 'next' });
+  assert.notEqual(unsolved.notice.type, 'matched');
+  assert.equal(JSON.stringify(unsolved.notice).includes('matched'), false);
 });
 
 test('matched state can be re-edited and differences return', () => {

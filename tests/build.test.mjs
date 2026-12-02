@@ -22,6 +22,7 @@ test('build output contains the page, modules, styles and all 7 images', async (
     for (const f of ['index.html', 'styles.css', 'src/app.js', 'src/state.js', 'src/model.js', 'src/language.js', 'src/layout.js', 'src/strings.js']) {
       assert.ok(existsSync(path.join(out, f)), f);
     }
+    assert.ok(existsSync(path.join(out, '_headers')), '_headers is published for Cloudflare static assets');
     const art = readdirSync(path.join(out, 'art')).sort();
     assert.deepEqual(art, [
       'flower.webp', 'heart.webp', 'painter-ao.webp', 'painter-beni.webp', 'print-studio.webp', 'scene-ghost.webp', 'star.webp',

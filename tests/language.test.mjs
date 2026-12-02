@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allInstructions } from '../src/model.js';
 import { sentence, sentenceSegments, parse, LOCALES } from '../src/language.js';
+// Segments carry `field` (place | shape | count | null) for changed-word emphasis.
 import { fixtures } from './helpers.mjs';
 
 test('LOCALE: 60 instructions round-trip in each language (120 checks)', () => {
@@ -16,13 +17,37 @@ test('LOCALE: 60 instructions round-trip in each language (120 checks)', () => {
   assert.equal(checks, 120);
 });
 
-test('English: singular for one, plural otherwise; Japanese has no ASCII letters', () => {
+test('English: stamp wording has no plural contradiction; Japanese has no ASCII letters', () => {
+  const times = { 1: 'once', 2: 'twice', 3: 'three times' };
   for (const ins of allInstructions()) {
     const en = sentence(ins, 'en');
-    if (ins.count === 1) assert.match(en, new RegExp(`one ${ins.shape} `));
-    else assert.match(en, new RegExp(`${ins.shape}s `));
+    const place = { side: 'beside', left: 'to the left of', right: 'to the right of', above: 'above', below: 'below' }[ins.place];
+    const tail = ins.count === 0 ? '.' : ` ${times[ins.count]}.`;
+    assert.equal(en, `Use the ${ins.shape} stamp ${place} the ghost${tail}`);
+    assert.doesNotMatch(en, /stars|flowers|hearts|\bone (star|flower|heart)/);
     assert.doesNotMatch(sentence(ins, 'ja'), /[A-Za-z]/);
   }
+  assert.equal(sentence({ place: 'above', shape: 'heart', count: 0 }, 'en'), 'Use the heart stamp above the ghost.');
+});
+
+test('English: the count word is "stamp" when unspecified, else the times phrase', () => {
+  const words = (ins) => sentenceSegments(ins, 'en').filter((s) => s.axis === 'count').map((s) => s.t);
+  assert.deepEqual(words({ place: 'side', shape: 'star', count: 0 }), ['stamp']);
+  assert.deepEqual(words({ place: 'side', shape: 'star', count: 1 }), ['once']);
+  assert.deepEqual(words({ place: 'side', shape: 'star', count: 2 }), ['twice']);
+  assert.deepEqual(words({ place: 'side', shape: 'star', count: 3 }), ['three times']);
+});
+
+test('PARSE: legacy Draw forms (including numerals) and numeric Use forms are accepted', () => {
+  assert.deepEqual(parse('Draw hearts above the ghost.', 'en'), { place: 'above', shape: 'heart', count: 0 });
+  assert.deepEqual(parse('Draw 2 flowers to the left of the ghost', 'en'), { place: 'left', shape: 'flower', count: 2 });
+  assert.deepEqual(parse('Draw one star below the ghost.', 'en'), { place: 'below', shape: 'star', count: 1 });
+  assert.deepEqual(parse('Use the star stamp beside the ghost 2 times', 'en'), { place: 'side', shape: 'star', count: 2 });
+  assert.deepEqual(parse('use the heart stamp above the ghost 1 time.', 'en'), { place: 'above', shape: 'heart', count: 1 });
+  assert.deepEqual(parse('Use the heart stamp above the ghost three times', 'en'), { place: 'above', shape: 'heart', count: 3 });
+  assert.equal(parse('Use the heart stamp above the ghost four times', 'en'), null);
+  assert.equal(parse('Use the heart stamp above the ghost once twice', 'en'), null);
+  assert.equal(parse('Use the car stamp above the ghost', 'en'), null);
 });
 
 test('segments join to the sentence and mark place and count words', () => {

@@ -2,11 +2,14 @@
 // textContent / setAttribute with fixed strings, never as markup. No network,
 // storage, cookies, console or URL state.
 
-import { interpret } from './model.js';
+import { interpret, differences } from './model.js';
 import { sentenceSegments, sentence } from './language.js';
 import { STRINGS } from './strings.js';
-import { GROUP_CENTER, GHOST, STAMP_SIZE, HIT_SIZE, stampOffsets } from './layout.js';
-import { CHALLENGES, initialState, reduce, currentDiffs, isPending, initialAxes } from './state.js';
+import { CHALLENGES, initialState, reduce, currentDiffs, isPending, initialAxes, playing } from './state.js';
+
+// Stage geometry (ghost, stamp and hit sizes, group centres, stamp offsets) lives
+// in layout.js and is mirrored by classes in styles.css, so the strict CSP needs
+// no inline style. tests/static.test.mjs checks that the two agree.
 
 const root = document.getElementById('app');
 const live = document.getElementById('live');
@@ -61,19 +64,30 @@ function noticeText(t) {
     case 'next':
       return a.next(state.challengeIndex + 1, CHALLENGES.length, sentence(state.lastPainted, state.locale));
     case 'unchanged': return a.unchanged;
+    case 'invite': return a.invite;
+    case 'compose': return a.compose;
+    case 'handoff': return a.handoff;
     case 'error': return t.error;
     default: return '';
   }
 }
 
 // ---------- pieces ----------
+// opts.underline: show the version-gap underlines and make differing words buttons.
+// opts.against: an instruction; words that differ from it are marked as changed.
 function sentenceEl(instruction, locale, opts = {}) {
+  const t = STRINGS[locale];
   const diffs = opts.underline ? currentDiffs(state) : [];
   const axes = opts.underline ? initialAxes(state) : [];
+  const changed = new Set();
+  if (opts.against) {
+    for (const f of ['place', 'shape', 'count']) if (instruction[f] !== opts.against[f]) changed.add(f);
+  }
   const p = h('p', { class: 'sentence', a: { lang: locale } });
   for (const seg of sentenceSegments(instruction, locale)) {
+    const isChanged = (seg.field && changed.has(seg.field)) || (seg.axis && changed.has(seg.axis));
     if (!seg.axis) {
-      p.append(seg.t);
+      p.append(isChanged ? h('mark', { class: 'chg' }, seg.t) : seg.t);
       continue;
     }
     let cls = 'w';
@@ -84,39 +98,53 @@ function sentenceEl(instruction, locale, opts = {}) {
         if (state.flash.includes(seg.axis)) cls += ' flash';
       }
     }
-    p.append(h('span', { class: cls }, seg.t));
+    if (opts.underline && diffs.includes(seg.axis) && playing(state)) {
+      p.append(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `${cls} word-btn`,
+            key: `word-${seg.axis}`,
+            a: { 'aria-label': `${seg.t}. ${t.wordAction(seg.axis)}` },
+            on: { click: () => dispatch({ type: 'chooseHint', axis: seg.axis }) },
+          },
+          seg.t,
+        ),
+      );
+    } else {
+      p.append(h(isChanged ? 'mark' : 'span', { class: isChanged ? `${cls} chg` : cls }, seg.t));
+    }
   }
   return p;
 }
 
-function stage(who, painting, hinted, t, matched) {
+function stage(who, painting, hinted, t, matched, interactive, printed) {
   const caption = t.caption(t.painter[who], painting);
-  const group = h('button', {
-    class: `group${hinted ? ' hinted' : ''}`,
-    type: 'button',
+  const props = {
+    class: `group at-${painting.place}${hinted ? ' hinted' : ''}`,
     key: `stamp-${who}`,
-    a: { 'aria-label': `${caption} ${matched ? t.stampChange : t.stampSee}` },
-    on: { click: () => dispatch({ type: 'openHint' }) },
-  });
-  const c = GROUP_CENTER[painting.place];
-  group.style.left = `${c.x}%`;
-  group.style.top = `${c.y}%`;
-  for (const { dx, dy } of stampOffsets(painting.count)) {
-    const img = h('img', {
-      class: 'stamp',
-      src: `art/${painting.shape}.webp`,
-      alt: '',
-      a: { draggable: 'false' },
-    });
-    img.style.setProperty('--dx', String(dx));
-    img.style.setProperty('--dy', String(dy));
-    group.append(img);
+  };
+  if (interactive) {
+    props.type = 'button';
+    props.a = { 'aria-label': `${caption} ${matched ? t.stampChange : t.stampSee}` };
+    props.on = { click: () => dispatch({ type: 'openHint' }) };
+  } else {
+    props.a = { role: 'img', 'aria-label': caption };
   }
+  const group = h(interactive ? 'button' : 'div', props);
+  Array.from({ length: painting.count }).forEach((_, i) => {
+    group.append(
+      h('img', {
+        class: `stamp p${painting.count}-${i}${printed ? ' print' : ''}`,
+        src: `art/${painting.shape}.webp`,
+        alt: '',
+        a: { draggable: 'false' },
+      }),
+    );
+  });
   const ghost = h('img', { class: 'ghost', src: 'art/scene-ghost.webp', alt: '', a: { draggable: 'false' } });
   const st = h('div', { class: 'stage' }, ghost, group);
-  st.style.setProperty('--ghost', String(GHOST.size));
-  st.style.setProperty('--stamp', String(STAMP_SIZE));
-  st.style.setProperty('--hit', String(HIT_SIZE));
   return h(
     'figure',
     { class: `painter ${who}`, a: { role: 'group', 'aria-label': t.paintingLabel(t.painter[who]) } },
@@ -289,16 +317,106 @@ function build() {
     'header',
     { class: 'top' },
     h('div', { class: 'top-row' }, h('h1', {}, t.title), langs),
-    pending || state.mode === 'text' || state.error ? h('p', { class: 'lang-note' }, t.langNote) : null,
+    playing(state) && (pending || state.mode === 'text' || state.error) ? h('p', { class: 'lang-note' }, t.langNote) : null,
   );
+
+  const phase = state.phase;
+  const isPlay = playing(state);
+  const label =
+    phase === 'friend'
+      ? `${t.friendLabel} · ${t.latest}`
+      : `${t.challenge(state.challengeIndex + 1, CHALLENGES.length)} · ${t.latest}`;
+  const lastRound = phase === 'rounds' && state.challengeIndex === CHALLENGES.length - 1;
+
+  if (phase === 'invite') {
+    return [
+      header,
+      h(
+        'main',
+        { class: 'play' },
+        h(
+          'section',
+          { class: 'panel invite', a: { 'aria-labelledby': 'invite-head' } },
+          h('h2', { id: 'invite-head' }, t.inviteHead),
+          h('p', {}, t.inviteBody),
+          h(
+            'div',
+            { class: 'actions' },
+            h('button', { type: 'button', class: 'btn primary', key: 'compose', on: { click: () => dispatch({ type: 'startCompose' }) } }, t.compose),
+            h('button', { type: 'button', class: 'btn secondary', key: 'replay', on: { click: () => dispatch({ type: 'replay' }) } }, t.replay),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  if (phase === 'compose') {
+    const [cAo, cBeni] = interpret(state.draft);
+    const gaps = differences([cAo, cBeni]);
+    const sec = h(
+      'section',
+      { class: 'editor', a: { 'aria-labelledby': 'editor-head' } },
+      h('h2', { id: 'editor-head' }, t.compose),
+      radioGroup('place', ['side', 'left', 'right', 'above', 'below'], t, t.legend.place),
+      radioGroup('shape', ['star', 'flower', 'heart'], t, t.legend.shape),
+      radioGroup('count', [0, 1, 2, 3], t, t.legend.count),
+      h('p', { class: gaps.length ? 'status-line' : 'error' }, gaps.length ? t.composeGap(gaps) : t.needGap),
+    );
+    return [
+      header,
+      h(
+        'main',
+        { class: 'play' },
+        h(
+          'section',
+          { class: 'panel current', a: { 'aria-label': t.composeLabel } },
+          h('p', { class: 'label' }, t.composeLabel),
+          sentenceEl(state.draft, state.locale),
+        ),
+        h(
+          'div',
+          { class: 'spread' },
+          stage('ao', cAo, false, t, false, false, false),
+          stage('beni', cBeni, false, t, false, false, false),
+        ),
+        h(
+          'div',
+          { class: 'panel controls' },
+          sec,
+          h(
+            'div',
+            { class: 'actions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn primary ready',
+                key: 'handoff',
+                disabled: gaps.length === 0,
+                on: { click: () => dispatch({ type: 'applyCompose' }) },
+              },
+              t.handoff,
+            ),
+            h('button', { type: 'button', class: 'btn secondary', key: 'back', on: { click: () => dispatch({ type: 'cancelCompose' }) } }, t.composeBack),
+          ),
+        ),
+      ),
+    ];
+  }
 
   const current = h(
     'section',
-    { class: 'current', a: { 'aria-label': t.latest } },
-    h('p', { class: 'label' }, `${t.challenge(state.challengeIndex + 1, CHALLENGES.length)} · ${t.latest}`),
+    { class: 'panel current', a: { 'aria-label': t.latest } },
+    h('p', { class: 'label' }, label),
+    phase === 'friend' ? h('p', { class: 'friend-note' }, t.friendNote) : null,
     sentenceEl(state.lastPainted, state.locale, { underline: true }),
     state.mode === 'cards' && pending
-      ? h('div', { class: 'draft' }, h('p', { class: 'label' }, t.newRequest), sentenceEl(state.draft, state.locale))
+      ? h(
+          'div',
+          { class: 'draft' },
+          h('p', { class: 'label proof' }, t.newRequest),
+          sentenceEl(state.draft, state.locale, { against: state.lastPainted }),
+        )
       : null,
     !matched ? h('p', { class: 'discover' }, t.discover) : h('p', { class: 'matched' }, t.matched),
   );
@@ -306,8 +424,8 @@ function build() {
   const spread = h(
     'div',
     { class: 'spread' },
-    stage('ao', ao, hinted, t, matched),
-    stage('beni', beni, hinted, t, matched),
+    stage('ao', ao, hinted, t, matched, isPlay, state.printed.includes('ao')),
+    stage('beni', beni, hinted, t, matched, isPlay, state.printed.includes('beni')),
   );
 
   const tools = h(
@@ -322,7 +440,7 @@ function build() {
     'button',
     {
       type: 'button',
-      class: 'btn primary',
+      class: `btn primary${state.mode === 'text' || pending ? ' ready' : ''}`,
       key: 'paint',
       disabled: state.mode === 'cards' && !pending,
       on: { click: () => dispatch({ type: state.mode === 'text' ? 'submitText' : 'paint' }) },
@@ -332,8 +450,11 @@ function build() {
   const nextBtn = h(
     'button',
     { type: 'button', class: `btn ${matched ? 'primary' : 'secondary'}`, key: 'next', on: { click: () => dispatch({ type: 'next' }) } },
-    t.next,
+    phase === 'friend' ? t.another : lastRound ? t.finish : t.next,
   );
+  const replayBtn = phase === 'friend'
+    ? h('button', { type: 'button', class: 'btn link', key: 'replay', on: { click: () => dispatch({ type: 'replay' }) } }, t.replay)
+    : null;
   const modeBtn = h(
     'button',
     {
@@ -352,10 +473,14 @@ function build() {
       { class: 'play' },
       current,
       spread,
-      state.mode === 'text' ? null : tools,
-      state.mode === 'text' ? textEditor(t) : editor(t, diffs),
-      h('div', { class: 'actions' }, paintBtn, nextBtn),
-      h('div', { class: 'mode' }, modeBtn),
+      h(
+        'div',
+        { class: 'panel controls' },
+        state.mode === 'text' ? null : tools,
+        state.mode === 'text' ? textEditor(t) : editor(t, diffs),
+        h('div', { class: 'actions' }, paintBtn, nextBtn),
+        h('div', { class: 'mode' }, modeBtn, replayBtn),
+      ),
     ),
   ];
 }
@@ -394,7 +519,8 @@ function draw() {
     lastNoticeN = state.notice.n;
     setLive(noticeText(t));
   }
-  state = { ...state, focus: null, flash: [] };
+  // One-render effects: later re-renders must not replay the print or the underline meet.
+  state = { ...state, focus: null, flash: [], printed: [] };
 }
 
 draw();

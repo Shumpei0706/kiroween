@@ -11,7 +11,7 @@
 ## 起動とテスト（実装済み・Node 24で実行確認）
 
 ```sh
-npm test          # 44件の自動テスト（node:test、依存なし）
+npm test          # 55件の自動テスト（node:test、依存なし）
 npm run build     # public/ + src/ + assets/art -> dist/
 npm run preview   # build後、dist/ だけを http://127.0.0.1:4186/ で配信（PORT=で変更）
 ```

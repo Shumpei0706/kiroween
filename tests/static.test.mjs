@@ -125,3 +125,80 @@ test('localization guards: no footer; stale live text is cleared', () => {
 test('preview default port is 4186', () => {
   assert.match(read('scripts/preview.mjs'), /process\.env\.PORT \|\| 4186/);
 });
+
+test('STYLE: strict CSP needs no inline or CSSOM styles; CSS geometry mirrors layout.js', async () => {
+  const app = read('src/app.js');
+  assert.doesNotMatch(app, /\.style\b|cssText|style:|'style'/);
+  const css = read('public/styles.css');
+  const { GHOST, STAMP_SIZE, HIT_SIZE, GROUP_CENTER, stampOffsets } = await import('../src/layout.js');
+  assert.match(css, new RegExp(`\\.ghost \\{[^}]*width: ${GHOST.size}%`));
+  assert.match(css, new RegExp(`width: ${STAMP_SIZE}cqw`));
+  assert.match(css, new RegExp(`width: max\\(48px, ${HIT_SIZE}%\\)`));
+  for (const [place, c] of Object.entries(GROUP_CENTER)) {
+    assert.match(css, new RegExp(`\\.at-${place} \\{ left: ${c.x}%; top: ${c.y}%; \\}`), place);
+  }
+  for (const count of [1, 2, 3]) {
+    stampOffsets(count).forEach(({ dx, dy }, i) => {
+      assert.match(css, new RegExp(`\\.p${count}-${i} \\{ --dx: ${dx}; --dy: ${dy}; \\}`), `p${count}-${i}`);
+    });
+  }
+});
+
+test('STYLE: night frame, paper panels, bright focus ring, print motion respects reduced motion', () => {
+  const css = read('public/styles.css');
+  assert.match(css, /--night: #16212c/);
+  assert.match(css, /\.panel \{[^}]*background: var\(--paper\)/);
+  assert.match(css, /box-shadow: 0 0 0 6px var\(--glow\)/);
+  assert.match(css, /\.stamp\.print \{ animation: print 200ms/);
+  assert.match(css, /prefers-reduced-motion: reduce[^}]*animation: none/s);
+  assert.match(css, /\.word-btn \{[^}]*min-height: 44px/s);
+  assert.match(css, /\.btn \{[^}]*min-height: 56px/s);
+});
+
+test('INTERACTION: differing words are buttons; only changed painters print; one-shot effects reset', () => {
+  const app = read('src/app.js');
+  assert.match(app, /word-btn/);
+  assert.match(app, /dispatch\(\{ type: 'chooseHint', axis: seg\.axis \}\)/);
+  assert.match(app, /state\.printed\.includes\('ao'\)/);
+  assert.match(app, /state\.printed\.includes\('beni'\)/);
+  assert.match(app, /printed: \[\]/);
+  assert.match(app, /against: state\.lastPainted/);
+  assert.match(app, /type: 'startCompose'/);
+  assert.match(app, /type: 'applyCompose'/);
+  assert.match(app, /type: 'replay'/);
+});
+
+test('HEADERS: public/_headers carries CSP with frame-ancestors none and hardening headers', () => {
+  const headers = read('public/_headers');
+  assert.match(headers, /^\/\*\n/);
+  const csp = headers.match(/Content-Security-Policy: (.+)/)[1];
+  for (const d of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self'", "connect-src 'none'",
+    "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"]) {
+    assert.ok(csp.includes(d), d);
+  }
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*|https?:/);
+  assert.match(headers, /X-Content-Type-Options: nosniff/);
+  assert.match(headers, /Referrer-Policy: no-referrer/);
+  assert.match(headers, /X-Frame-Options: DENY/);
+  // the page's meta CSP and the header CSP agree apart from frame-ancestors (not allowed in meta)
+  const meta = read('public/index.html').match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(`${meta}; frame-ancestors 'none'`, csp);
+});
+
+test('bilingual handoff strings exist and the Japanese ones have no ASCII letters', () => {
+  const keys = ['finish', 'friendLabel', 'friendNote', 'inviteHead', 'inviteBody', 'compose', 'replay', 'composeLabel',
+    'needGap', 'handoff', 'composeBack', 'another'];
+  for (const k of keys) {
+    assert.equal(typeof STRINGS.en[k], 'string', `en.${k}`);
+    assert.equal(typeof STRINGS.ja[k], 'string', `ja.${k}`);
+    assert.doesNotMatch(STRINGS.ja[k], /[A-Za-z]/, `ja.${k}`);
+  }
+  for (const k of ['invite', 'compose', 'handoff']) {
+    assert.doesNotMatch(STRINGS.ja.announce[k], /[A-Za-z]/);
+    assert.doesNotMatch(STRINGS.en.announce[k], /\b(won|win|solved|correct)\b/i);
+  }
+  for (const axis of ['place', 'count']) {
+    assert.doesNotMatch(STRINGS.ja.wordAction(axis), /[A-Za-z]/);
+  }
+  assert.doesNotMatch(STRINGS.en.inviteBody + STRINGS.en.inviteHead, /\b(won|win|solved|correct)\b/i);
+});
