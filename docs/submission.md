@@ -9,7 +9,7 @@ Official rules checked November 30, 2026. The submission deadline is **December 
 | Item | Status at handoff | Evidence to produce |
 |---|---|---|
 | Kiro development | Implemented and tested | Kiro CLI built the bilingual game in `501a616` and revised the stamp wording, repaint feedback and pass-to-a-friend activity in `f036428`. See the [night studio spec](../.kiro/specs/night-studio-handoff/) and [test record](implementation.md). |
-| Public GitHub repository | Local handoff only | Public repository with source, assets, reproducible setup, root .kiro directory tracked, detectable open-source LICENSE approved by the entrant. Review asset notices, Git history and the actual public branch |
+| Public GitHub repository | [Shumpei0706/kiroween](https://github.com/Shumpei0706/kiroween) | Anonymous checks confirmed public main, source, images, tracked root .kiro, and GitHub recognition of the MIT code license at 0164cc7. The [artwork notice](../assets/README.md#artwork-notice) covers the bundled illustrations. |
 | Working project URL | [Play the production game](https://two-ghost-painters.studio-gennai1.workers.dev/) | Published December 2, 2026 on Cloudflare Workers Static Assets. A fresh browser opened in English. Selecting **To the right** preserved the two original pictures until **Paint again**. After repainting, both star pairs appeared on the right and switching to Japanese preserved the result. |
 | English submission | Upcoming | English description, judge instructions and narrated or captioned demo; provide English translations for submitted Japanese materials. Built With and development write-up identify features actually used |
 | Public YouTube demo | Upcoming | Under three minutes, featuring the real app on its target device. Show a Kiro spec or useful implementation change. Use assets and audio cleared for publication |
@@ -29,4 +29,4 @@ Official rules checked November 30, 2026. The submission deadline is **December 
 
 The December 2 release serves the static build of `f036428` with the settings in [wrangler.jsonc](../wrangler.jsonc). Cloudflare deployment version: `99ff79f7-7454-431f-9640-3ceadef37a58`. The deployed site returned HTTPS 200 and its response included the configured Content Security Policy. In the production browser check, Ao's two stars changed from left to right while Beni's remained on the right.
 
-For the Kiro write-up, use the documented layout test that detected overlapping stamps and the resulting size and placement fix. Public GitHub, source and artwork licensing, YouTube publication and the Devpost submission remain separate release steps.
+For the Kiro write-up, use the documented layout test that detected overlapping stamps and the resulting size and placement fix. See the table above for the source release, artwork terms, and separate video and submission milestones.
