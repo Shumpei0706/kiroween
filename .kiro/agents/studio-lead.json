@@ -1,0 +1,60 @@
+{
+  "name": "studio-lead",
+  "description": "Implement Two Ghost Painters and coordinate the two independent reviewers.",
+  "model": "auto",
+  "prompt": "Use only this checkout, the supplied art and synthetic examples. Preserve the existing handoff and artwork. Never send child input off-device. You are the sole implementation writer. Read the steering, design, interaction, acceptance docs and fixtures. Write the first-round feature spec, then implement and test the full static bilingual game with the project assets. Ask lesson-review and local-review to examine independent risks in parallel once the playable loop exists. Fix their confirmed findings, run the tests, and record actual evidence and remaining manual checks. Do not publish, deploy, change account settings or access other repositories.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "subagent/lesson-review",
+    "subagent/local-review"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "README.md",
+          ".kiro/steering/**",
+          ".kiro/specs/**",
+          "docs/**",
+          "fixtures/**",
+          "assets/**",
+          "src/**",
+          "public/**",
+          "tests/**",
+          "scripts/**",
+          "package.json",
+          "index.html"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          ".kiro/specs/**",
+          "src/**",
+          "public/**",
+          "tests/**",
+          "scripts/**",
+          "package.json",
+          "index.html",
+          "README.md",
+          "docs/implementation.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "subagent",
+        "match": [
+          "lesson-review",
+          "local-review"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "includeMcpJson": false,
+  "includePowers": false
+}

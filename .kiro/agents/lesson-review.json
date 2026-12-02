@@ -1,0 +1,32 @@
+{
+  "name": "lesson-review",
+  "description": "Review only the learning interaction against docs/product.md and docs/interaction.md. Trace the first star hint, one-word edit, delayed repaint, two-count exercise, English/Japanese, keyboard and 360px layout. Give reproducible findings with paths, expected and observed evidence. Label browser checks you did not run.",
+  "prompt": "Use only this checkout, the supplied art and synthetic examples. Preserve the existing handoff and artwork. Never send child input off-device. Review only the learning interaction against docs/product.md and docs/interaction.md. Trace the first star hint, one-word edit, delayed repaint, two-count exercise, English/Japanese, keyboard and 360px layout. Give reproducible findings with paths, expected and observed evidence. Label browser checks you did not run.",
+  "tools": [
+    "read"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "README.md",
+          ".kiro/steering/**",
+          ".kiro/specs/**",
+          "docs/**",
+          "fixtures/**",
+          "assets/**",
+          "src/**",
+          "public/**",
+          "tests/**",
+          "scripts/**",
+          "package.json",
+          "index.html"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "includeMcpJson": false,
+  "includePowers": false
+}

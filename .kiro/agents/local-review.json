@@ -1,0 +1,32 @@
+{
+  "name": "local-review",
+  "description": "Review only the implementation against docs/engineering.md, docs/acceptance.md and fixtures/acceptance.json. Trace both places/counts, 120 localized round trips, IME, rejected input recovery and any path from typed text to DOM, network, storage or logs. Identify concrete missing tests; distinguish source inspection from execution.",
+  "prompt": "Use only this checkout, the supplied art and synthetic examples. Preserve the existing handoff and artwork. Never send child input off-device. Review only the implementation against docs/engineering.md, docs/acceptance.md and fixtures/acceptance.json. Trace both places/counts, 120 localized round trips, IME, rejected input recovery and any path from typed text to DOM, network, storage or logs. Identify concrete missing tests; distinguish source inspection from execution.",
+  "tools": [
+    "read"
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "README.md",
+          ".kiro/steering/**",
+          ".kiro/specs/**",
+          "docs/**",
+          "fixtures/**",
+          "assets/**",
+          "src/**",
+          "public/**",
+          "tests/**",
+          "scripts/**",
+          "package.json",
+          "index.html"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "includeMcpJson": false,
+  "includePowers": false
+}
