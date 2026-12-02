@@ -34,3 +34,7 @@ npm run preview   # build後、dist/ だけを http://127.0.0.1:4186/ で配信�
 ## 以前の試作との関係
 
 11月26日のCodex試作（隣の `../two-ghost-painters`、コミット `c920b9a`）は発想・挙動を確かめた日本語の参考版。任意で旧チェックアウトの `public/index.html` を直接開ける。既存の60通りの検証は旧版の結果。応募版はこのフォルダだけで開発でき、旧版のソース・依存・サーバーへの参照は不要。初期資料と素材はCodexが準備し、相談役はClaude Code。応募版の仕様・実装・試験はKiro CLIが担当し、操作確認をCodexが行った。
+
+## License
+
+The source code is released under the [MIT License](LICENSE). The illustrations in `assets/art/` and their depiction in the two design images under `docs/` are included for public viewing of the game and hackathon judging. The creator reserves the rights they hold in the artwork. See the [artwork notice](assets/README.md#artwork-notice).
