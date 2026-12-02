@@ -8,9 +8,9 @@ Official rules checked November 30, 2026. The submission deadline is **December 
 
 | Item | Status at handoff | Evidence to produce |
 |---|---|---|
-| Actual development using Kiro's own agent | Upcoming. Codex produced an earlier experiment; this repository starts with a brief and original generated art | Real Kiro spec and subsequent task, code change, test result and commit. In the write-up identify one decision Kiro changed. If a suggestion was amended, show the actual change. Insufficient Kiro usage may disqualify a project |
+| Kiro development | Implemented and tested | Kiro CLI built the bilingual game in `501a616` and revised the stamp wording, repaint feedback and pass-to-a-friend activity in `f036428`. See the [night studio spec](../.kiro/specs/night-studio-handoff/) and [test record](implementation.md). |
 | Public GitHub repository | Local handoff only | Public repository with source, assets, reproducible setup, root .kiro directory tracked, detectable open-source LICENSE approved by the entrant. Review asset notices, Git history and the actual public branch |
-| Working project URL | Upcoming | Public static build. Open a fresh browser as a judge, play the first round and switch languages. Keep the tested release accessible for judging |
+| Working project URL | [Play the production game](https://two-ghost-painters.studio-gennai1.workers.dev/) | Published December 2, 2026 on Cloudflare Workers Static Assets. A fresh browser opened in English. Selecting **To the right** preserved the two original pictures until **Paint again**. After repainting, both star pairs appeared on the right and switching to Japanese preserved the result. |
 | English submission | Upcoming | English description, judge instructions and narrated or captioned demo; provide English translations for submitted Japanese materials. Built With and development write-up identify features actually used |
 | Public YouTube demo | Upcoming | Under three minutes, featuring the real app on its target device. Show a Kiro spec or useful implementation change. Use assets and audio cleared for publication |
 | Credits | Requested separately | Development can begin on an existing Kiro plan. Credit correspondence, IDs, codes, and identity verification material stay out of the repo and video |
@@ -25,6 +25,8 @@ Official rules checked November 30, 2026. The submission deadline is **December 
 - 35–65s: Switch to a real Kiro artifact. Connect one acceptance condition to a test and the corresponding visible behavior. Distinguish initial Codex exploration, Claude Code design consultation, generated visual assets and actual Kiro engineering.
 - 65–85s: Show the optional typed instruction and local processing. Finish on the judge's play link. Keep accounts, email tabs and credential screens outside the capture.
 
-## Fill in after Kiro work
+## Production handoff
 
-For each genuine Kiro contribution, record: date / feature / spec path / decision or failed test / what changed / commit / test and observed result. Leave the row empty until the work happens. Before publication decide the source and artwork licenses with the entrant, check the public build, URLs, and rights notices. No remote repository, deployment or submission is created by this handoff.
+The December 2 release serves the static build of `f036428` with the settings in [wrangler.jsonc](../wrangler.jsonc). Cloudflare deployment version: `99ff79f7-7454-431f-9640-3ceadef37a58`. The deployed site returned HTTPS 200 and its response included the configured Content Security Policy. In the production browser check, Ao's two stars changed from left to right while Beni's remained on the right.
+
+For the Kiro write-up, use the documented layout test that detected overlapping stamps and the resulting size and placement fix. Public GitHub, source and artwork licensing, YouTube publication and the Devpost submission remain separate release steps.

@@ -1,5 +1,9 @@
 # ふたりのおばけ絵師 / Two Ghost Painters
 
+[Play Two Ghost Painters in your browser](https://two-ghost-painters.studio-gennai1.workers.dev/)
+
+Ask two painters to stamp stars beside the ghost. Ao chooses the left and Beni chooses the right. Tap **beside**, choose **To the right**, and predict whose picture will change before pressing **Paint again**. The next challenge lets children try the same idea with a number. After three challenges they can make a puzzle for someone beside them.
+
 同じ「よこ」を読んで、あおは星を左に、べには右に描いた。子どもが星に触れ、一語を書き直すと、ふたりの絵がそろう。小学校低学年の子どもと、ことばの授業で隣に座る先生のための一画面の遊びです。
 
 ![Design reference for the first round](docs/first-round.webp)
