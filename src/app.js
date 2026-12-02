@@ -345,13 +345,6 @@ function build() {
     state.mode === 'text' ? t.cardMode : t.typeMode,
   );
 
-  const footer = h(
-    'footer',
-    { class: 'foot' },
-    h('p', { a: { lang: state.locale } }, t.footer),
-    h('p', { class: 'credit', a: { lang: state.locale } }, t.credit),
-  );
-
   return [
     header,
     h(
@@ -364,7 +357,6 @@ function build() {
       h('div', { class: 'actions' }, paintBtn, nextBtn),
       h('div', { class: 'mode' }, modeBtn),
     ),
-    footer,
   ];
 }
 

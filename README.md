@@ -20,7 +20,7 @@ npm run preview   # build後、dist/ だけを http://127.0.0.1:4186/ で配信�
 
 | 読むもの | 決められること |
 |---|---|
-| [体験と範囲](docs/product.md) | 誰が何に気づけば成功か。3つのお題と「正解」の意味 |
+| [プロジェクト概要](docs/product.md) | 目的、子どもと先生の使い方、3つのお題と学びのねらい |
 | [画面・文言・操作](docs/interaction.md) | スタンプと語のつながり、狭い画面、フォーカス、日英文言 |
 | [実装設計](docs/engineering.md) | 決定的な二つの解釈、入力文法、データの寿命、画像の配布 |
 | [受け入れ試験](docs/acceptance.md) / [データ](fixtures/acceptance.json) | 正常・異常・やり直し・アクセシビリティをどう確かめるか |

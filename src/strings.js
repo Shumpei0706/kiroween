@@ -50,8 +50,6 @@ const EN = {
     next: (n, total, sentence) => `Challenge ${n} of ${total}. ${sentence}`,
     unchanged: 'Nothing changed.',
   },
-  footer: 'Everything runs on this device. What you type is not sent or saved.',
-  credit: 'Original illustrations created for Two Ghost Painters with OpenAI image generation.',
   noscript: 'This game needs JavaScript. It runs on your device and sends nothing.',
 };
 
@@ -119,8 +117,6 @@ const JA = {
     next: (n, total, sentence) => `おだい ${n} / ${total}。${sentence}`,
     unchanged: 'かわって いないよ。',
   },
-  footer: 'ぜんぶ この たんまつの なかで うごくよ。かいた ものは おくらないし、ほぞんも しないよ。',
-  credit: 'この ゲームの ために OpenAI の がぞう せいせいで つくった オリジナルの イラスト。',
   noscript: 'この ゲームには JavaScript が いるよ。たんまつの なかだけで うごいて、なにも おくらないよ。',
 };
 

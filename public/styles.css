@@ -298,9 +298,6 @@ html[lang="ja"] .editor h2 { font-family: inherit; }
 .help { font-size: 0.9rem; }
 .error { margin: 4px 0; padding: 8px 10px; border-left: 4px solid var(--beni); background: #fff1ea; font-weight: 600; }
 
-.foot { margin-top: 20px; font-size: 0.85rem; border-top: 1px solid rgba(32, 46, 60, 0.3); padding-top: 8px; }
-.foot p { margin: 2px 0; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -89,7 +89,7 @@ test('Japanese UI strings contain no ASCII words in sentences, cards or captions
   const strings = [
     ja.langNote, ja.latest, ja.newRequest, ja.discover, ja.see, ja.change, ja.paint, ja.next, ja.matched,
     ja.choose, ja.placeHead, ja.placeBody, ja.countHead, ja.moreWords, ja.close, ja.typeMode, ja.cardMode,
-    ja.inputLabel, ja.inputHelp, ja.error, ja.stampSee, ja.stampChange, ja.footer,
+    ja.inputLabel, ja.inputHelp, ja.error, ja.stampSee, ja.stampChange,
     ...Object.values(ja.option.place), ...Object.values(ja.option.shape), ...Object.values(ja.option.count),
     ...Object.values(ja.legend), ...Object.values(ja.axisName), ...Object.values(ja.painter),
   ];
@@ -114,11 +114,10 @@ test('custom agents/specs exist under .kiro', () => {
   }
 });
 
-test('localization guards: footer and credit follow the locale; stale live text is cleared', () => {
+test('localization guards: no footer; stale live text is cleared', () => {
   const app = read('src/app.js');
-  assert.match(app, /t\.credit/);
+  assert.doesNotMatch(app, /footer|t\.credit/);
   assert.doesNotMatch(app, /STRINGS\.en\./, 'no hard-coded English strings in the view');
-  assert.match(app, /h\('p', \{ a: \{ lang: state\.locale \} \}, t\.footer\)/);
   assert.match(app, /live\.lang = state\.locale/);
   assert.match(app, /if \(!state\.notice\) \{[^}]*live\.textContent = ''/s);
 });
