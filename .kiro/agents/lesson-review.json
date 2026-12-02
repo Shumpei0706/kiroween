@@ -28,5 +28,6 @@
     ]
   },
   "includeMcpJson": false,
-  "includePowers": false
+  "includePowers": false,
+  "model": "claude-sonnet-4.5"
 }
